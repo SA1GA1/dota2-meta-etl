@@ -9,3 +9,5 @@ data/
 *.log
 .DS_Store
 .idea/
+logs/
+docker/airflow/passwords.json
