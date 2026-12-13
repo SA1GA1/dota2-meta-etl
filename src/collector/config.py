@@ -1,0 +1,22 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class CollectorSettings(BaseSettings):
+    opendota_api_key: str = ""
+    opendota_base_url: str = "https://api.opendota.com/api"
+    http_timeout_seconds: float = 10.0
+    min_request_interval_seconds: float = 1.1
+    user_agent: str = "dota2-meta-etl/0.1.0"
+
+    minio_endpoint_url: str = "http://localhost:9000"
+    minio_root_user: str = ""
+    minio_root_password: str = ""
+    minio_bucket_bronze: str = "dota2-bronze"
+    minio_bucket_silver: str = "dota2-silver"
+
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )

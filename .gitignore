@@ -11,3 +11,4 @@ data/
 .idea/
 logs/
 docker/airflow/passwords.json
+*.egg-info/
