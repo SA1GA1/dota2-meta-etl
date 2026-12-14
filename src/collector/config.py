@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +16,13 @@ class CollectorSettings(BaseSettings):
     minio_bucket_bronze: str = "dota2-bronze"
     minio_bucket_silver: str = "dota2-silver"
 
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+    postgres_user: str = ""
+    postgres_password: str = ""
+    postgres_collector_db: str = "dota_meta"
+
+    sql_dir: Path = Path(__file__).resolve().parents[2] / "sql"
 
     model_config = SettingsConfigDict(
         env_file=".env",
