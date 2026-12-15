@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-
 from typing import Any
 
 @dataclass
@@ -12,7 +11,8 @@ class PublicMatchScanner:
     VALID_GAME_MODE = 22
     VALID_LOBBY_TYPE = 5,6,7
 
-    def __init__(self, client, state, page_size: int = 100, cursor_name: str = "public_matches_cursor"):
+    def __init__(self, client, state, page_size: int = 100,
+                 cursor_name: str = "public_matches_cursor"):
         self._client = client
         self._state = state
         self._page_size = page_size

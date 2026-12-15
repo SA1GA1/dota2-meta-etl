@@ -1,6 +1,7 @@
 import logging
 import random
 import time
+from dataclasses import dataclass
 from json import JSONDecodeError
 from typing import Any
 
@@ -10,10 +11,11 @@ from collector.config import CollectorSettings
 
 logger = logging.getLogger(__name__)
 
-
 class OpenDotaError(Exception):
     pass
 
+class OpenDotaNotFound(OpenDotaError):
+    pass
 
 class OpenDotaClient:
     def __init__(self, settings: CollectorSettings):
@@ -69,7 +71,7 @@ class OpenDotaClient:
                     raise OpenDotaError(f"Request failed: {e}")
 
             if resp.status_code == 404:
-                raise OpenDotaError(f"Not found: {url}")
+                raise OpenDotaNotFound(f"Not found: {url}")
 
             if resp.status_code == 429 or resp.status_code >= 500:
                 if attempt == 3:
@@ -90,3 +92,4 @@ class OpenDotaClient:
             raise OpenDotaError(f"HTTP {resp.status_code} for {url}")
 
         raise OpenDotaError(f"Retries exhausted for {url}")
+

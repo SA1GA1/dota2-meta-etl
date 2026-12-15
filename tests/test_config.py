@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 from collector.config import CollectorSettings
 
@@ -13,6 +14,11 @@ ENV_KEYS = (
     "MINIO_ROOT_PASSWORD",
     "MINIO_BUCKET_BRONZE",
     "MINIO_BUCKET_SILVER",
+    "PUBLIC_MATCHES_PAGE_SIZE",
+    "SCAN_PAGES_PER_RUN",
+    "MATCH_RETRY_DELAY_SECONDS",
+    "MATCH_MAX_ATTEMPTS",
+    "DETAILS_PER_RUN",
 )
 
 
@@ -32,6 +38,40 @@ def test_defaults_match_documented_values() -> None:
     assert settings.user_agent == "dota2-meta-etl/0.1.0"
     assert settings.minio_bucket_bronze == "dota2-bronze"
     assert settings.minio_bucket_silver == "dota2-silver"
+    assert settings.public_matches_page_size == 100
+    assert settings.scan_pages_per_run == 10
+    assert settings.match_retry_delay_seconds == 300
+    assert settings.match_max_attempts == 5
+    assert settings.details_per_run == 50
+
+
+def test_collection_budget_settings_are_validated() -> None:
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, public_matches_page_size=101)
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, public_matches_page_size=0)
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, scan_pages_per_run=0)
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, match_max_attempts=0)
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, details_per_run=0)
+
+
+def test_collection_budget_settings_can_be_overridden(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PUBLIC_MATCHES_PAGE_SIZE", "50")
+    monkeypatch.setenv("SCAN_PAGES_PER_RUN", "3")
+    monkeypatch.setenv("MATCH_RETRY_DELAY_SECONDS", "600")
+    monkeypatch.setenv("MATCH_MAX_ATTEMPTS", "2")
+
+    settings = CollectorSettings(_env_file=None)
+
+    assert settings.public_matches_page_size == 50
+    assert settings.scan_pages_per_run == 3
+    assert settings.match_retry_delay_seconds == 600
+    assert settings.match_max_attempts == 2
 
 
 def test_override_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:

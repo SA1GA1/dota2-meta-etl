@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,11 @@ class CollectorSettings(BaseSettings):
     postgres_user: str = ""
     postgres_password: str = ""
     postgres_collector_db: str = "dota_meta"
+
+    public_matches_page_size: int = Field(default=100, ge=1, le=100)
+    scan_pages_per_run: int = Field(default=10, ge=1, le=20)
+    match_retry_delay_seconds: int = Field(default=300, ge=0)
+    match_max_attempts: int = Field(default=5, ge=1)
 
     sql_dir: Path = Path(__file__).resolve().parents[2] / "sql"
 

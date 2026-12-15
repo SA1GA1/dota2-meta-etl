@@ -9,6 +9,7 @@ from collector.config import CollectorSettings
 
 BASE_URL = "https://api.opendota.com/api"
 HEROES_URL = f"{BASE_URL}/heroes"
+MATCH_URL = f"{BASE_URL}/matches/9138209959"
 
 
 @pytest.fixture
@@ -63,6 +64,18 @@ def test_client_error_is_not_retried(sleeps: list[float]) -> None:
 
     assert len(responses.calls) == 1, "404 не лечится повтором"
     assert sleeps == []
+
+
+@responses.activate
+def test_not_found_has_dedicated_exception(sleeps: list[float]) -> None:
+    from collector.client import OpenDotaNotFound
+
+    responses.add(responses.GET, MATCH_URL, status=404, json={"error": "Not Found"})
+
+    with pytest.raises(OpenDotaNotFound):
+        make_client().get("/matches/9138209959")
+
+    assert len(responses.calls) == 1
 
 
 @responses.activate
