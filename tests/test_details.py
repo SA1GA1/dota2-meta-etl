@@ -2,10 +2,9 @@
 
 from typing import Any
 
-from collector.details import FetchResult, MatchDetailsFetcher
-
 from collector.client import OpenDotaError
 from collector.config import CollectorSettings
+from collector.details import FetchResult, MatchDetailsFetcher
 
 
 class FakeClient:
@@ -43,6 +42,11 @@ class FakeState:
         delay_seconds: int = 300,
         max_attempts: int = 5,
     ) -> None:
+        if not isinstance(error, str):
+            raise TypeError(
+                f"mark_retry ожидает ошибку строкой, получено {type(error).__name__}: "
+                "psycopg не умеет адаптировать исключения в text-параметр"
+            )
         self.retries.append(
             {
                 "match_id": match_id,
@@ -132,6 +136,23 @@ def test_incomplete_lineup_is_deferred() -> None:
     assert result.deferred == 1
     assert state.loaded == []
     assert "player" in state.retries[0]["error"].lower()
+
+
+def test_payload_without_players_is_deferred_not_crash() -> None:
+    payload: dict[str, Any] = {
+        "match_id": 107,
+        "duration": 1800,
+        "radiant_win": True,
+        "players": None,
+    }
+    fetcher, _, state, storage = make_fetcher({107: payload}, [107])
+
+    result = fetcher.fetch_pending(limit=5)
+
+    assert result.deferred == 1
+    assert result.failed == 0
+    assert len(storage.written) == 1
+    assert state.loaded == []
 
 
 def test_not_found_is_deferred_without_failure() -> None:

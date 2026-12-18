@@ -1,6 +1,10 @@
 from dataclasses import dataclass
 from typing import Any
 
+from collector.client import OpenDotaClient
+from collector.state import CollectorState
+
+
 @dataclass
 class ScanResult:
     pages_scanned: int
@@ -11,7 +15,7 @@ class PublicMatchScanner:
     VALID_GAME_MODE = 22
     VALID_LOBBY_TYPE = 5,6,7
 
-    def __init__(self, client, state, page_size: int = 100,
+    def __init__(self, client: OpenDotaClient, state: CollectorState, page_size: int = 100,
                  cursor_name: str = "public_matches_cursor"):
         self._client = client
         self._state = state

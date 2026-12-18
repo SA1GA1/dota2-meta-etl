@@ -1,6 +1,36 @@
+import os
+
+import psycopg
 import pytest
 
 from collector.config import CollectorSettings
+
+TEST_DATABASE = "dota_meta_test"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_database() -> None:
+    """Все тесты работают с отдельной базой dota_meta_test.
+
+    Тесты миграций и очереди удаляют/очищают таблицы, поэтому рабочие данные
+    в dota_meta они трогать не должны. База создаётся автоматически.
+    """
+    os.environ["POSTGRES_COLLECTOR_DB"] = TEST_DATABASE
+
+    settings = CollectorSettings()
+    with psycopg.connect(
+        host=settings.postgres_host,
+        port=settings.postgres_port,
+        dbname="postgres",
+        user=settings.postgres_user,
+        password=settings.postgres_password,
+        autocommit=True,
+    ) as conn:
+        exists = conn.execute(
+            "SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DATABASE,)
+        ).fetchone()
+        if not exists:
+            conn.execute(f'CREATE DATABASE "{TEST_DATABASE}"')
 
 
 @pytest.fixture

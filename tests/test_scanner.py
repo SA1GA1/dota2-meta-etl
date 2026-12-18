@@ -31,6 +31,9 @@ class FakeState:
         self.enqueued.extend(new_ids)
         return len(new_ids)
 
+    def max_match_id(self) -> int | None:
+        return max(self.enqueued) if self.enqueued else None
+
 
 def row(
     match_id: int,
@@ -148,3 +151,89 @@ def test_duplicate_matches_are_counted_from_state() -> None:
 
     assert state.enqueued == [300, 200, 100]
     assert result.matches_enqueued == 3
+
+
+def test_head_enqueues_new_matches_and_stops_at_known_frontier() -> None:
+    state = FakeState()
+    state.enqueue_matches([300, 200])
+    client = FakeClient([[row(310), row(300)]])
+
+    result = PublicMatchScanner(client, state).scan_head(pages=5)
+
+    assert "less_than_match_id" not in client.calls[0]["params"]
+    assert len(client.calls) == 1
+    assert 310 in state.enqueued
+    assert result.matches_enqueued == 1
+    assert result.pages_scanned == 1
+
+
+def test_head_pages_down_until_frontier() -> None:
+    state = FakeState()
+    state.enqueue_matches([200])
+    client = FakeClient([[row(500), row(400)], [row(300), row(200)]])
+
+    result = PublicMatchScanner(client, state).scan_head(pages=5)
+
+    assert len(client.calls) == 2
+    assert client.calls[1]["params"]["less_than_match_id"] == 400
+    assert state.enqueued == [200, 500, 400, 300]
+    assert result.matches_enqueued == 3
+
+
+def test_head_respects_pages_budget() -> None:
+    state = FakeState()
+    state.enqueue_matches([100])
+    pages = [[row(1000 - i * 100), row(950 - i * 100)] for i in range(1, 6)]
+    client = FakeClient(pages)
+
+    result = PublicMatchScanner(client, state).scan_head(pages=2)
+
+    assert len(client.calls) == 2
+    assert result.pages_scanned == 2
+
+
+def test_head_first_run_takes_only_newest_page() -> None:
+    state = FakeState()
+    client = FakeClient([[row(300), row(200)], [row(100)]])
+
+    result = PublicMatchScanner(client, state).scan_head(pages=5)
+
+    assert len(client.calls) == 1, "без известной границы не уходим в историю — это дело хвоста"
+    assert result.pages_scanned == 1
+    assert state.cursors == {}, "голова не двигает курсор хвоста"
+
+
+def test_head_does_not_move_tail_cursor() -> None:
+    state = FakeState()
+    state.enqueue_matches([200])
+    state.set_cursor("public_matches_cursor", 200)
+    client = FakeClient([[row(500), row(400)], [row(300), row(200)]])
+
+    PublicMatchScanner(client, state).scan_head(pages=5)
+
+    assert state.cursors["public_matches_cursor"] == 200
+
+
+def test_head_applies_same_filter() -> None:
+    state = FakeState()
+    state.enqueue_matches([200])
+    client = FakeClient(
+        [[row(500, game_mode=19, lobby_type=12), row(300), row(200)]]
+    )
+
+    result = PublicMatchScanner(client, state).scan_head(pages=5)
+
+    assert state.enqueued == [200, 300]
+    assert result.matches_seen == 3
+    assert result.matches_enqueued == 1
+
+
+def test_head_stops_on_empty_page() -> None:
+    state = FakeState()
+    state.enqueue_matches([200])
+    client = FakeClient([[], [row(300)]])
+
+    result = PublicMatchScanner(client, state).scan_head(pages=5)
+
+    assert result.pages_scanned == 1
+    assert len(client.calls) == 1

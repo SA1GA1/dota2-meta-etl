@@ -19,6 +19,7 @@ ENV_KEYS = (
     "MATCH_RETRY_DELAY_SECONDS",
     "MATCH_MAX_ATTEMPTS",
     "DETAILS_PER_RUN",
+    "HEAD_PAGES_PER_RUN",
 )
 
 
@@ -43,6 +44,7 @@ def test_defaults_match_documented_values() -> None:
     assert settings.match_retry_delay_seconds == 300
     assert settings.match_max_attempts == 5
     assert settings.details_per_run == 50
+    assert settings.head_pages_per_run == 2
 
 
 def test_collection_budget_settings_are_validated() -> None:
@@ -56,6 +58,10 @@ def test_collection_budget_settings_are_validated() -> None:
         CollectorSettings(_env_file=None, match_max_attempts=0)
     with pytest.raises(ValidationError):
         CollectorSettings(_env_file=None, details_per_run=0)
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, head_pages_per_run=0)
+    with pytest.raises(ValidationError):
+        CollectorSettings(_env_file=None, head_pages_per_run=11)
 
 
 def test_collection_budget_settings_can_be_overridden(

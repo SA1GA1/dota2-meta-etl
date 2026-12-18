@@ -1,7 +1,11 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
+
+from collector.client import OpenDotaClient, OpenDotaError, OpenDotaNotFound
 from collector.config import CollectorSettings
-from collector.client import OpenDotaNotFound, OpenDotaError
+from collector.state import CollectorState
+from collector.storage import BronzeStorage
+
 
 @dataclass
 class FetchResult:
@@ -11,16 +15,22 @@ class FetchResult:
     failed: int
 
 class MatchDetailsFetcher:
-    def __init__(self, client, state, storage, settings: CollectorSettings):
+    def __init__(
+            self,
+            client: OpenDotaClient,
+            state: CollectorState,
+            storage: BronzeStorage,
+            settings: CollectorSettings
+        ):
         self._client = client
         self._state = state
         self._storage = storage
         self._settings = settings
 
-    def state_mark_retry(self, match_id, e) -> None:
+    def _state_mark_retry(self, match_id, e) -> None:
         self._state.mark_retry(
             match_id,
-            e,
+            str(e),
             self._settings.match_retry_delay_seconds,
             self._settings.match_max_attempts
         )
@@ -43,20 +53,20 @@ class MatchDetailsFetcher:
                 key = self._storage.build_key("matches", datetime.now(UTC), str(match_id))
                 self._storage.put_json_gzip(key, response)
                 duration = response.get("duration")
-                players = response.get("players")
+                players = response.get("players") or []
 
                 if duration > 0 and len(players) == 10:
                     self._state.mark_loaded(match_id)
                     loaded += 1
                 else:
-                    self.state_mark_retry(match_id, "Invalid match payload: duration or players")
+                    self._state_mark_retry(match_id, "Invalid match payload: duration or players")
                     deferred += 1
 
             except OpenDotaNotFound as e:
-                self.state_mark_retry(match_id, e)
+                self._state_mark_retry(match_id, e)
                 deferred += 1
             except OpenDotaError as e:
-                self.state_mark_retry(match_id, e)
+                self._state_mark_retry(match_id, e)
                 failed += 1
 
         return FetchResult(processed, loaded, deferred, failed)

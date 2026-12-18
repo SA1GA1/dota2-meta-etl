@@ -1,7 +1,6 @@
 import logging
 import random
 import time
-from dataclasses import dataclass
 from json import JSONDecodeError
 from typing import Any
 

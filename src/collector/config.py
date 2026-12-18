@@ -30,6 +30,8 @@ class CollectorSettings(BaseSettings):
 
     sql_dir: Path = Path(__file__).resolve().parents[2] / "sql"
 
+    details_per_run: int = Field(default=50, ge=1, le=1000)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

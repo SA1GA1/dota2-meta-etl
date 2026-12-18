@@ -103,3 +103,14 @@ def test_count_by_status(state: CollectorState) -> None:
 
 def test_get_match_returns_none_for_unknown_id(state: CollectorState) -> None:
     assert state.get_match(fresh_match_id()) is None
+
+
+def test_max_match_id_returns_none_for_empty_queue(state: CollectorState) -> None:
+    assert state.max_match_id() is None
+
+
+def test_max_match_id_returns_largest_known_match_id(state: CollectorState) -> None:
+    base = fresh_match_id()
+    state.enqueue_matches([base, base + 7, base + 3])
+
+    assert state.max_match_id() == base + 7
